@@ -31,7 +31,6 @@ export type RequestPatch = {
   detail?: Bi | null;
   text?: Bi | null;
   items?: Bi[] | null;
-  children?: Bi[] | null;
   plain?: boolean | null;
   te_status?: TeStatus;
 };
@@ -173,13 +172,13 @@ export function validate(root: Root): Root {
 // applyOp (pure; lenient where replay onto a newer base is reasonable)
 // ---------------------------------------------------------------------------
 
-const PATCH_KEYS = ["name", "note", "label", "detail", "text", "items", "children", "plain"] as const;
+const PATCH_KEYS = ["name", "note", "label", "detail", "text", "items", "plain"] as const;
 
 /** Rebuild a request with keys in canonical (schema) order so JSON diffs stay small. */
 export function canonicalRequest(r: PrayerRequest): PrayerRequest {
   const order: (keyof PrayerRequest)[] = [
     "id", "status", "visibility", "source", "created_at", "te_status",
-    "plain", "text", "name", "note", "label", "detail", "items", "children", "answer",
+    "plain", "text", "name", "note", "label", "detail", "items", "answer",
   ];
   const out: Record<string, unknown> = {};
   for (const k of order) if (r[k] !== undefined) out[k] = r[k];
@@ -274,7 +273,6 @@ export type AddRequestInput = {
   detail?: Bi;
   items?: Bi[];
   text?: Bi;
-  children?: Bi[];
   plain?: boolean;
   te_status?: TeStatus;
   position?: number;
@@ -290,21 +288,11 @@ export function buildAddRequest(root: Root, input: AddRequestInput, ctx: OpConte
       "provide exactly one of `name` (a person/family, optionally with note/label/detail/items) or `text` (a free-form sentence; wrap names in **double asterisks** to bold them).",
     );
   if (hasText) {
-    const extra = (["note", "label", "detail", "items", "children"] as const).filter((k) => input[k] !== undefined);
+    const extra = (["note", "label", "detail", "items"] as const).filter((k) => input[k] !== undefined);
     if (extra.length)
       throw new OpError(`\`${extra.join("`, `")}\` cannot be combined with \`text\`; use \`name\` instead, or fold them into the sentence.`);
   }
   if (input.plain && !hasText) throw new OpError("`plain` rows must use `text`.");
-  if (slide.layout === "three-col") {
-    if (!hasName || !input.children?.length || !input.items?.length)
-      throw new OpError(
-        `slide "${slide.id}" is a three-column slide (${slide.columns?.parents.en ?? "Parents"} / ${slide.columns?.children.en ?? "Children"} / ${slide.columns?.prayer.en ?? "Prayer"}): it requires \`name\` (parents), non-empty \`children\` and non-empty \`items\` (prayer points).`,
-      );
-    const bad = (["note", "label", "detail", "plain"] as const).filter((k) => input[k] !== undefined);
-    if (bad.length) throw new OpError(`\`${bad.join("`, `")}\` are not used on three-column slides.`);
-  } else if (input.children !== undefined) {
-    throw new OpError(`\`children\` is only for three-column slides; slide "${slide.id}" is a list slide. Put the points in \`items\` instead.`);
-  }
   checkPosition(input.position, slide.requests.length, `slide "${slide.id}"`);
 
   const at = nowIso(ctx);
@@ -323,7 +311,6 @@ export function buildAddRequest(root: Root, input: AddRequestInput, ctx: OpConte
     label: input.label,
     detail: input.detail,
     items: input.items,
-    children: input.children,
   } as PrayerRequest);
   const op: Op = {
     type: "add_request",

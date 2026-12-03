@@ -60,7 +60,7 @@ const Bi = z
 const SlideRef = z
   .union([z.string(), z.number()])
   .describe(
-    'Slide reference: a slide id ("additional", "brothers", "sisters", "children", "founders", "pastors", "ministries"), a slide num, or a unique fragment of the title. Call list_slides to see them.',
+    'Slide reference: a slide id ("additional", "brothers", "sisters", "founders", "pastors", "ministries"), a slide num, or a unique fragment of the title. Call list_slides to see them.',
   );
 
 const TeStatus = z
@@ -175,7 +175,7 @@ export function createServer(store: Store, opts: ServerOptions = {}): McpServer 
       try {
         const root = await store.current();
         const s = resolveSlide(root, slide);
-        return json({ ...slideSummary(root, s), theme: s.theme, glow: s.glow, timer_seconds: s.timer_seconds, columns: s.columns, requests: s.requests.map(content) });
+        return json({ ...slideSummary(root, s), theme: s.theme, glow: s.glow, timer_seconds: s.timer_seconds, requests: s.requests.map(content) });
       } catch (e) {
         return fail(e);
       }
@@ -187,7 +187,7 @@ export function createServer(store: Store, opts: ServerOptions = {}): McpServer 
     {
       title: "Search requests",
       description:
-        "Case-insensitive substring search over names, notes, labels, details, text, bullet items, children and testimonies, in both English and Telugu. Always search before adding to avoid duplicates (e.g. search the person's name).",
+        "Case-insensitive substring search over names, notes, labels, details, text, bullet items and testimonies, in both English and Telugu. Always search before adding to avoid duplicates (e.g. search the person's name).",
       inputSchema: {
         query: z.string().min(1).describe("Text to look for, e.g. a name like \"Newton\" or a word like \"healing\""),
         include_inactive: z.boolean().optional().describe("Also search answered/archived requests (default false)"),
@@ -231,7 +231,6 @@ export function createServer(store: Store, opts: ServerOptions = {}): McpServer 
         "You MUST supply both English and Telugu for every field: translate to Telugu yourself, matching the style of existing entries (use get_slide to see examples; names are transliterated, e.g. \"Samuel Newton\" -> \"శామ్యూల్ న్యూటన్\"). Set te_status \"auto\" for your own translations (the default).",
         "Shapes: use `name` (bold) + optional `note` (shown after the name, e.g. \"(Twinkle Amjala's elder brother)\"), `label` (e.g. \"Health\"), `detail`, and `items` (bullet points) — OR a single free-form `text` sentence (wrap names in **double asterisks** to bold them). Never both name and text.",
         "Example: \"Add prayer request for Samuel Newton, Twinkle Amjala's elder brother: healing from diabetes complications, infection in right ankle\" => name {en:\"Samuel Newton\"}, note {en:\"(Twinkle Amjala's elder brother)\"}, items [{en:\"Healing from diabetes-related complications.\"}, {en:\"Healing from infection in his right ankle and leg.\"}] (each with te).",
-        "Three-column slide \"children\": name = parents, children = list of child names, items = prayer points (all required).",
         "Search first (search_requests) to avoid duplicates. Changes are not live until you call publish (after preview_changes and the user's OK).",
       ].join("\n"),
       inputSchema: {
@@ -240,9 +239,8 @@ export function createServer(store: Store, opts: ServerOptions = {}): McpServer 
         note: Bi.optional().describe('Text right after the name, usually parenthesised: "(Twinkle Amjala\'s elder brother)"'),
         label: Bi.optional().describe('Short category after " - ", e.g. "Family", "Health", "Salvation", "Family & Ministry"'),
         detail: Bi.optional().describe('Specific need after the label (": ") or name (" - "), e.g. "Fruit of Womb", "Job"'),
-        items: z.array(Bi).optional().describe("Bullet points (each a short sentence). On three-col slides these are the prayer points."),
+        items: z.array(Bi).optional().describe("Bullet points (each a short sentence)."),
         text: Bi.optional().describe("Free-form sentence instead of name; **bold** supported. Cannot be combined with name/note/label/detail/items."),
-        children: z.array(Bi).optional().describe('Three-column slides only ("children"): the children\'s names'),
         plain: z.boolean().optional().describe("Render as a plain unstyled row (text only; rarely needed)"),
         te_status: TeStatus.optional().describe('Default "auto". See enum description.'),
         position: z.number().int().min(0).optional().describe("0-based index within the slide's requests; default = end"),
@@ -255,7 +253,7 @@ export function createServer(store: Store, opts: ServerOptions = {}): McpServer 
         if (op.type !== "add_request") throw new Error("unexpected op");
         const s = resolveSlide(next, op.slide);
         return json(
-          { slide: s.id, request: op.request, preview: preview(op.request, s.layout) },
+          { slide: s.id, request: op.request, preview: preview(op.request) },
           `Added "${op.request.id}" to slide "${s.id}". ${pendingNote()}`,
         );
       } catch (e) {
@@ -279,7 +277,6 @@ export function createServer(store: Store, opts: ServerOptions = {}): McpServer 
         detail: Bi.nullable().optional(),
         items: z.array(Bi).nullable().optional().describe("Replaces the whole bullet list"),
         text: Bi.nullable().optional(),
-        children: z.array(Bi).nullable().optional().describe("Three-col only; replaces the whole list"),
         plain: z.boolean().nullable().optional(),
         te_status: TeStatus.optional(),
       },
@@ -289,7 +286,7 @@ export function createServer(store: Store, opts: ServerOptions = {}): McpServer 
       try {
         const { next } = await write((root) => buildUpdateRequest(root, id, patch as RequestPatch, ctx));
         const { slide, request } = findRequest(next, id);
-        return json({ slide: slide.id, request: content(request), preview: preview(request, slide.layout) }, `Updated "${id}". ${pendingNote()}`);
+        return json({ slide: slide.id, request: content(request), preview: preview(request) }, `Updated "${id}". ${pendingNote()}`);
       } catch (e) {
         return fail(e);
       }
@@ -543,7 +540,7 @@ export function createServer(store: Store, opts: ServerOptions = {}): McpServer 
     async ({ message }) => {
       const root = await store.current();
       const examples = pickExamples(root);
-      const slides = root.slides.map((s) => `- ${s.id} (num ${s.num}, ${s.layout}): ${s.title.en}`).join("\n");
+      const slides = root.slides.map((s) => `- ${s.id} (num ${s.num}): ${s.title.en}`).join("\n");
       const body = `You are updating the AGIM Prayer Tower slideshow from a WhatsApp message.
 
 Slides:
@@ -551,7 +548,7 @@ ${slides}
 
 Steps:
 1. Parse the message below into individual prayer requests (one per person/family/topic).
-2. Choose a slide for each: church members -> "brothers" or "sisters" (by the person's gender / "Bro"/"Sis"); prayers for children with parents -> "children" (three-column: name = parents, children = child names, items = prayer points); the founders' family -> "founders"; pastors -> "pastors"; everything else -> "additional".
+2. Choose a slide for each: church members -> "brothers" or "sisters" (by the person's gender / "Bro"/"Sis"); the founders' family -> "founders"; pastors -> "pastors"; everything else -> "additional".
 3. For each request call search_requests with the person's name first. If an entry exists, use update_prayer_request instead of adding a duplicate.
 4. Translate every field into Telugu yourself, in the style of the existing entries (transliterate names, use సహోదరుడు/సహోదరి for Bro/Sis, short devotional phrasing). Set te_status "auto".
 5. Call add_prayer_request (or update_prayer_request) for each.
@@ -593,7 +590,7 @@ For each one, show the English and the current Telugu side by side and propose c
 }
 
 function pickExamples(root: Root) {
-  const list = root.slides.filter((s) => s.layout === "list").flatMap((s) => s.requests.filter((r) => r.status === "active" && r.te_status === "human"));
+  const list = root.slides.flatMap((s) => s.requests.filter((r) => r.status === "active" && r.te_status === "human"));
   const strip = (r: PrayerRequest) => {
     const { id, status, visibility, source, created_at, te_status, ...rest } = r;
     void id, status, visibility, source, created_at, te_status;

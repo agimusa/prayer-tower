@@ -93,35 +93,11 @@
     );
   }
 
-  function cell(cls, en, te) {
-    return '<div class="' + cls + '"><div class="en">' + en + '</div><div class="te">' + te + '</div></div>';
-  }
-
-  function renderHeadRow(c) {
-    function head(cls, b) {
-      return cell(cls, '<strong>' + escapeHtml(b.en) + '</strong>', escapeHtml(b.te));
-    }
-    return '<div class="row3 head">' + head('col-p', c.parents) + head('col-k', c.children) + head('col-q', c.prayer) + '</div>';
-  }
-
-  function renderRow3(r) {
-    return (
-      '<div class="row3">' +
-      cell('col-p', '<strong>' + escapeHtml(r.name.en) + '</strong>', '<strong>' + escapeHtml(r.name.te) + '</strong>') +
-      cell('col-k', ul(pick(r.children, 'en')), ul(pick(r.children, 'te'))) +
-      cell('col-q', ul(pick(r.items, 'en'), 'pr'), ul(pick(r.items, 'te'), 'pr')) +
-      '</div>'
-    );
-  }
-
   function renderRowsHtml(slide) {
     var html = '';
-    var three = slide.layout === 'three-col';
-    if (three && slide.columns) html += renderHeadRow(slide.columns);
     var reqs = slide.requests || [];
     for (var i = 0; i < reqs.length; i++) {
-      if (!isActive(reqs[i])) continue;
-      html += three ? renderRow3(reqs[i]) : renderListRow(reqs[i]);
+      if (isActive(reqs[i])) html += renderListRow(reqs[i]);
     }
     return html;
   }
@@ -177,7 +153,7 @@
     return sections;
   }
 
-  /* Seconds per slide num, e.g. { 9: 300, 6: 300 }. */
+  /* Seconds per slide num, e.g. { 6: 300, 5: 300 }. */
   function timerMap(data) {
     var m = {};
     var slides = (data && data.slides) || [];
@@ -192,8 +168,6 @@
     escapeWithBold: escapeWithBold,
     formatTimer: formatTimer,
     renderListRow: renderListRow,
-    renderRow3: renderRow3,
-    renderHeadRow: renderHeadRow,
     renderSlideHtml: renderSlideHtml,
     renderDeck: renderDeck,
     timerMap: timerMap,

@@ -12,7 +12,7 @@ import { TOOL_NAMES, VERSION } from "../src/server.js";
 import { close, pkce, register, signIn, startApp, startFakeGitHub, token } from "./http-helpers.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const realFile = resolve(here, "../../data/prayers.json");
+const fixtureFile = resolve(here, "fixtures/prayers.fixture.json");
 
 let dir: string;
 let file: string;
@@ -24,7 +24,7 @@ beforeAll(async () => {
   dir = mkdtempSync(join(tmpdir(), "prayer-tower-http-"));
   mkdirSync(join(dir, "data"));
   file = join(dir, "data", "prayers.json");
-  copyFileSync(realFile, file);
+  copyFileSync(fixtureFile, file);
   gh = await startFakeGitHub();
   app = await startApp(gh.url, {
     storeFor: storeFactory({ mode: "local", filePath: file }),

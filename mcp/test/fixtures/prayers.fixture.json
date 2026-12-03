@@ -1,0 +1,240 @@
+{
+  "version": 1,
+  "updated_at": "2026-11-19T00:00:00.000Z",
+  "slides": [
+    {
+      "id": "brothers",
+      "num": 6,
+      "title": {
+        "en": "Prayer for Members: Brothers & Family",
+        "te": "సభ్యుల కోసం ప్రార్థన: సహోదరులు మరియు కుటుంబం"
+      },
+      "theme": "s-blue",
+      "glow": "#5f8cff",
+      "layout": "list",
+      "timer_seconds": 300,
+      "requests": [
+        {
+          "id": "bro-jala-and-sis-jeru",
+          "status": "active",
+          "visibility": "public",
+          "source": "manual",
+          "created_at": "2026-11-19T00:00:00.000Z",
+          "te_status": "human",
+          "name": {
+            "en": "Bro Jala & Sis Jeru",
+            "te": "సహోదరుడు జాల & సహోదరి జెరూ"
+          },
+          "label": {
+            "en": "Family",
+            "te": "కుటుంబం"
+          },
+          "detail": {
+            "en": "Fruit of Womb",
+            "te": "సంతాన వరం"
+          }
+        },
+        {
+          "id": "bro-jonathan",
+          "status": "active",
+          "visibility": "public",
+          "source": "manual",
+          "created_at": "2026-11-19T00:00:00.000Z",
+          "te_status": "human",
+          "name": {
+            "en": "Bro Jonathan",
+            "te": "సహోదరుడు జోనాథన్"
+          },
+          "detail": {
+            "en": "Salvation & Settlement",
+            "te": "రక్షణ & స్థిరత"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sisters",
+      "num": 5,
+      "title": {
+        "en": "Prayer for Members: Sisters & Family",
+        "te": "సభ్యుల కోసం ప్రార్థన: సహోదరీలు మరియు కుటుంబం"
+      },
+      "theme": "s-rose",
+      "glow": "#fb7185",
+      "layout": "list",
+      "timer_seconds": 300,
+      "requests": [
+        {
+          "id": "sis-anna",
+          "status": "active",
+          "visibility": "public",
+          "source": "manual",
+          "created_at": "2026-11-19T00:00:00.000Z",
+          "te_status": "human",
+          "name": {
+            "en": "Sis Anna",
+            "te": "సహోదరి అన్నా"
+          },
+          "note": {
+            "en": "(Bro Jonathan's sister)",
+            "te": "(సహోదరుడు జోనాథన్ గారి సహోదరి)"
+          },
+          "label": {
+            "en": "Health",
+            "te": "ఆరోగ్యం"
+          }
+        },
+        {
+          "id": "sis-ruth",
+          "status": "active",
+          "visibility": "public",
+          "source": "manual",
+          "created_at": "2026-11-19T00:00:00.000Z",
+          "te_status": "human",
+          "name": {
+            "en": "Sis Ruth",
+            "te": "సహోదరి రూతు"
+          },
+          "label": {
+            "en": "Family",
+            "te": "కుటుంబం"
+          }
+        },
+        {
+          "id": "sis-mary",
+          "status": "active",
+          "visibility": "public",
+          "source": "manual",
+          "created_at": "2026-11-19T00:00:00.000Z",
+          "te_status": "human",
+          "name": {
+            "en": "Sis Mary",
+            "te": "సహోదరి మేరీ"
+          },
+          "label": {
+            "en": "Job",
+            "te": "ఉద్యోగం"
+          }
+        }
+      ]
+    },
+    {
+      "id": "additional",
+      "num": 7,
+      "title": {
+        "en": "Additional Prayer Requests",
+        "te": "అదనపు ప్రార్థన విజ్ఞాపనలు"
+      },
+      "theme": "s-amber",
+      "glow": "#fbbf24",
+      "layout": "list",
+      "timer_seconds": 300,
+      "add_panel": true,
+      "requests": [
+        {
+          "id": "samuel-newton",
+          "status": "active",
+          "visibility": "public",
+          "source": "manual",
+          "created_at": "2026-11-19T00:00:00.000Z",
+          "te_status": "human",
+          "name": {
+            "en": "Samuel Newton",
+            "te": "శామ్యూల్ న్యూటన్"
+          },
+          "note": {
+            "en": "(Twinkle Amjala's elder brother)",
+            "te": "(ట్వింకిల్ అమ్జాల గారి అన్నయ్య)"
+          },
+          "items": [
+            {
+              "en": "Healing from diabetes-related complications.",
+              "te": "మధుమేహ సంబంధిత సమస్యల నుండి స్వస్థత."
+            },
+            {
+              "en": "Complete recovery and strength.",
+              "te": "సంపూర్ణంగా కోలుకోవడం మరియు బలం."
+            }
+          ]
+        },
+        {
+          "id": "madhavi",
+          "status": "active",
+          "visibility": "public",
+          "source": "manual",
+          "created_at": "2026-11-19T00:00:00.000Z",
+          "te_status": "human",
+          "name": {
+            "en": "Madhavi",
+            "te": "మధావి"
+          },
+          "label": {
+            "en": "Salvation",
+            "te": "రక్షణ"
+          }
+        },
+        {
+          "id": "pray-for-brother-kishores-health-and",
+          "status": "active",
+          "visibility": "public",
+          "source": "manual",
+          "created_at": "2026-11-19T00:00:00.000Z",
+          "te_status": "human",
+          "text": {
+            "en": "Pray for **Brother Kishore's** health and for the sale of his house.",
+            "te": "సహోదరుడు కిషోర్ గారి ఆరోగ్యం మరియు వారి ఇల్లు అమ్మబడుట కొరకు దయచేసి ప్రార్థించండి."
+          }
+        },
+        {
+          "id": "agim-agic-agiwm-ministry",
+          "status": "active",
+          "visibility": "public",
+          "source": "manual",
+          "created_at": "2026-11-19T00:00:00.000Z",
+          "te_status": "human",
+          "plain": true,
+          "text": {
+            "en": "AGIM AGIC AGIWM Ministry",
+            "te": "AGIM AGIC AGIWM సేవ"
+          }
+        }
+      ]
+    },
+    {
+      "id": "founders",
+      "num": 8,
+      "title": {
+        "en": "Pray for Founders & Family",
+        "te": "వ్యవస్థాపకులు & కుటుంబం కోసం ప్రార్థన"
+      },
+      "theme": "s-magenta",
+      "glow": "#e879f9",
+      "layout": "list",
+      "timer_seconds": 300,
+      "requests": [
+        {
+          "id": "founders-family",
+          "status": "active",
+          "visibility": "public",
+          "source": "manual",
+          "created_at": "2026-11-19T00:00:00.000Z",
+          "te_status": "human",
+          "name": {
+            "en": "Founders' Family",
+            "te": "వ్యవస్థాపకుల కుటుంబం"
+          },
+          "items": [
+            {
+              "en": "Health and strength.",
+              "te": "ఆరోగ్యం మరియు బలం."
+            },
+            {
+              "en": "Wisdom for the ministry.",
+              "te": "పరిచర్య కొరకు జ్ఞానం."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

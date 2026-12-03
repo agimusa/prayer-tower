@@ -114,7 +114,7 @@ Add `--scope user` to make it available in every project. Check it with `claude 
 | `get_slide {slide}` | One slide with all requests and ids. `slide` = id (`additional`), num (`7`) or title fragment |
 | `search_requests {query, include_inactive?}` | Case-insensitive search over all text fields in EN and TE |
 | `list_needs_review` | Requests with `te_status` `auto` or `needs_review` |
-| `add_prayer_request {slide?, name?, note?, label?, detail?, items?, text?, children?, plain?, te_status?, position?}` | Add a request (default slide `additional`, default `te_status` `auto`). Returns the request and a text preview |
+| `add_prayer_request {slide?, name?, note?, label?, detail?, items?, text?, plain?, te_status?, position?}` | Add a request (default slide `additional`, default `te_status` `auto`). Returns the request and a text preview |
 | `update_prayer_request {id, …fields, te_status?}` | Patch fields; `null` removes a field |
 | `move_request {id, to_slide, position?}` | Move between slides |
 | `mark_answered {id, testimony?}` | Status `answered` (hidden from site); testimony stored in `answer` |
@@ -146,10 +146,9 @@ Add `--scope user` to make it available in every project. Check it with `claude 
 `data/prayers.json` is the single source of truth. `mcp/src/schema.ts` (zod) is the only definition of its shape.
 
 - `Root { version: 1, updated_at, slides[] }`. Array order is display order.
-- `Slide { id, num, title{en,te}, theme, glow, layout: "list"|"three-col", timer_seconds, columns?, add_panel?, requests[] }`
+- `Slide { id, num, title{en,te}, theme, glow, layout: "list", timer_seconds, add_panel?, requests[] }`
 - `Request { id, status: active|answered|archived, visibility, source: manual|mcp|site, created_at, te_status: human|auto|needs_review, … }`
-  - list rows: **either** `text` (a sentence, `**bold**` allowed) **or** `name` + optional `note`, `label`, `detail`, `items[]`
-  - three-col (`children` slide): `name` (parents) + `children[]` + `items[]` (prayer points)
+  - rows: **either** `text` (a sentence, `**bold**` allowed) **or** `name` + optional `note`, `label`, `detail`, `items[]`
   - `answer { text, answered_at }` when answered with a testimony
 - Only `active` requests are shown on the site. Telugu may be empty only when `te_status` is `needs_review`.
 - New ids are `slug(name) + "-" + 4 random base36 chars`, for example `samuel-newton-k3x9`.
@@ -160,7 +159,7 @@ Add `--scope user` to make it available in every project. Check it with `claude 
 - **401 / 403 from GitHub**: the token has expired, lacks Contents or Pull requests write access, isn't scoped to `agimusa/prayer-tower`, or is still waiting for org approval.
 - **404**: check `PRAYER_TOWER_REPO`, `PRAYER_TOWER_BRANCH` and `PRAYER_TOWER_FILE`. Note: `data/prayers.json` only exists on `main` after the `feature/mcp-server` branch is merged, so GitHub mode needs that merge first (until then use local mode, or push the branch and set `PRAYER_TOWER_BRANCH=feature/mcp-server`).
 - **"Direct publish … requires confirm: true"**: this is expected. Approve the preview, then Claude retries with `confirm: true`. Or use the default PR.
-- **Validation errors** (for example "exactly one of `name` or `text`", "three-col requests require …"): the message names the field. Fix the call and retry. Nothing is written when validation fails.
+- **Validation errors** (for example "exactly one of `name` or `text`", "te must not be empty …"): the message names the field. Fix the call and retry. Nothing is written when validation fails.
 - **Publish failed after replay**: someone changed the same request on the site in a conflicting way (for example deleted it). Run `discard_changes`, then redo the edit.
 - **Nothing shows in Claude Desktop**: use an absolute path to `dist/index.js`, run `npm run build`, restart Desktop, and check its MCP logs (`%APPDATA%\Claude\logs\mcp*.log`).
 - **Local mode, undo**: `git checkout -- data/prayers.json`.

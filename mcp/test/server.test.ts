@@ -11,7 +11,8 @@ import { validateRoot } from "../src/schema.js";
 import { resolveSlide } from "../src/ops.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const realFile = resolve(here, "../../data/prayers.json");
+const fixtureFile = resolve(here, "fixtures/prayers.fixture.json");
+const fixtureSlideIds: string[] = JSON.parse(readFileSync(fixtureFile, "utf8")).slides.map((s: any) => s.id);
 
 let dir: string;
 let file: string;
@@ -23,7 +24,7 @@ beforeAll(async () => {
   dir = mkdtempSync(join(tmpdir(), "prayer-tower-mcp-"));
   mkdirSync(join(dir, "data"));
   file = join(dir, "data", "prayers.json");
-  copyFileSync(realFile, file);
+  copyFileSync(fixtureFile, file);
   const store = await LocalStore.open(file);
   const server = createServer(store, { log: () => {} });
   const [ct, st] = InMemoryTransport.createLinkedPair();
@@ -50,7 +51,7 @@ describe("MCP server (in-memory, local mode)", () => {
 
   it("list_slides and get_slide", async () => {
     const slides = JSON.parse(textOf(await client.callTool({ name: "list_slides", arguments: {} })));
-    expect(slides.map((s: any) => s.id)).toEqual(["children", "brothers", "sisters", "ministries", "pastors", "additional", "founders"]);
+    expect(slides.map((s: any) => s.id)).toEqual(fixtureSlideIds);
     const g = await client.callTool({ name: "get_slide", arguments: { slide: 7 } });
     expect(JSON.parse(textOf(g)).id).toBe("additional");
   });
@@ -80,10 +81,10 @@ describe("MCP server (in-memory, local mode)", () => {
   });
 
   it("returns helpful errors as isError results", async () => {
-    const res = await client.callTool({ name: "add_prayer_request", arguments: { slide: "children", name: { en: "X", te: "య" } } });
+    const res = await client.callTool({ name: "add_prayer_request", arguments: { name: { en: "X", te: "య" }, text: { en: "X", te: "య" } } });
     expect(res.isError).toBe(true);
-    expect(textOf(res)).toMatch(/three-column/);
-    const r2 = await client.callTool({ name: "reorder_slides", arguments: { order: ["children"] } });
+    expect(textOf(res)).toMatch(/exactly one of `name`/);
+    const r2 = await client.callTool({ name: "reorder_slides", arguments: { order: [fixtureSlideIds[0]] } });
     expect(r2.isError).toBe(true);
     expect(textOf(r2)).toMatch(/permutation/);
   });
@@ -96,7 +97,7 @@ describe("MCP server (in-memory, local mode)", () => {
 
   it("resources: prayer://slides and prayer://slides/{id}", async () => {
     const r = await client.readResource({ uri: "prayer://slides" });
-    expect(JSON.parse((r.contents[0] as any).text)).toHaveLength(7);
+    expect(JSON.parse((r.contents[0] as any).text)).toHaveLength(fixtureSlideIds.length);
     const one = await client.readResource({ uri: "prayer://slides/founders" });
     expect(JSON.parse((one.contents[0] as any).text).id).toBe("founders");
     const { resources } = await client.listResources();

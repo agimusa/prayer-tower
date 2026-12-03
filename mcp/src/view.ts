@@ -4,13 +4,8 @@ import type { Bi, PrayerRequest, Root, Slide } from "./schema.js";
 const stripBold = (s: string) => s.replace(/\*\*/g, "");
 
 /** Plain-text rendering of one row in one language, mirroring the site's layout rules. */
-export function previewRow(r: PrayerRequest, lang: "en" | "te", layout: Slide["layout"] = "list"): string {
+export function previewRow(r: PrayerRequest, lang: "en" | "te"): string {
   const t = (b: Bi | undefined) => (b ? b[lang] : "");
-  if (layout === "three-col") {
-    const kids = (r.children ?? []).map(t).join(", ");
-    const pts = (r.items ?? []).map((i) => `  • ${t(i)}`).join("\n");
-    return `${t(r.name)} | ${kids}\n${pts}`;
-  }
   if (r.text) return stripBold(t(r.text));
   let s = t(r.name);
   if (r.note) s += ` ${t(r.note)}`;
@@ -20,8 +15,8 @@ export function previewRow(r: PrayerRequest, lang: "en" | "te", layout: Slide["l
   return s;
 }
 
-export function preview(r: PrayerRequest, layout: Slide["layout"] = "list"): string {
-  return `EN: ${previewRow(r, "en", layout)}\nTE: ${previewRow(r, "te", layout)}`;
+export function preview(r: PrayerRequest): string {
+  return `EN: ${previewRow(r, "en")}\nTE: ${previewRow(r, "te")}`;
 }
 
 export function slideSummary(root: Root, s: Slide) {
@@ -37,7 +32,7 @@ export function slideSummary(root: Root, s: Slide) {
   };
 }
 
-const FIELDS = ["name", "note", "label", "detail", "text", "items", "children", "answer"] as const;
+const FIELDS = ["name", "note", "label", "detail", "text", "items", "answer"] as const;
 
 function fieldTexts(r: PrayerRequest, f: (typeof FIELDS)[number]): string[] {
   const v = r[f];
@@ -58,7 +53,7 @@ export function searchRequests(root: Root, query: string, includeInactive = fals
       const matched = FIELDS.filter((f) => fieldTexts(r, f).some((x) => stripBold(x).toLowerCase().includes(q)));
       if (r.id.includes(q) && !matched.length) matched.push("id" as never);
       if (matched.length)
-        results.push({ slide: s.id, id: r.id, status: r.status, te_status: r.te_status, matched, preview_en: previewRow(r, "en", s.layout) });
+        results.push({ slide: s.id, id: r.id, status: r.status, te_status: r.te_status, matched, preview_en: previewRow(r, "en") });
     }
   return results;
 }
@@ -139,14 +134,12 @@ export type RootDiff = {
 export function diffRoots(base: Root, draft: Root): RootDiff {
   const bi = index(base);
   const di = index(draft);
-  const layoutOf = new Map(draft.slides.map((s) => [s.id, s.layout] as const));
-  base.slides.forEach((s) => layoutOf.has(s.id) || layoutOf.set(s.id, s.layout));
   const requests: RootDiff["requests"] = {};
   const bucket = (slide: string) => (requests[slide] ??= { added: [], removed: [], changed: [] });
 
   for (const [id, d] of di) {
     const b = bi.get(id);
-    const pv = previewRow(d.request, "en", layoutOf.get(d.slide));
+    const pv = previewRow(d.request, "en");
     if (!b) {
       bucket(d.slide).added.push({ id, preview: pv });
       continue;
@@ -161,7 +154,7 @@ export function diffRoots(base: Root, draft: Root): RootDiff {
     if (fields.size) bucket(d.slide).changed.push({ id, fields: [...fields], preview: pv });
   }
   for (const [id, b] of bi)
-    if (!di.has(id)) bucket(b.slide).removed.push({ id, preview: previewRow(b.request, "en", layoutOf.get(b.slide)) });
+    if (!di.has(id)) bucket(b.slide).removed.push({ id, preview: previewRow(b.request, "en") });
 
   // Request order changes within a slide (ignoring adds/removes).
   for (const ds of draft.slides) {

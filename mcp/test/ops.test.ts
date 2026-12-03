@@ -24,7 +24,8 @@ import { validateRoot, type Root } from "../src/schema.js";
 import { diffRoots, formatDiff, preview, searchRequests } from "../src/view.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const load = (): Root => JSON.parse(readFileSync(resolve(here, "../../data/prayers.json"), "utf8"));
+// Small fixed fixture so these tests do not depend on the live prayer list.
+const load = (): Root => JSON.parse(readFileSync(resolve(here, "fixtures/prayers.fixture.json"), "utf8"));
 let seq = 0;
 const ctx: OpContext = { now: () => new Date("2026-11-20T10:00:00.000Z"), random: () => ((seq++ * 7) % 36) / 36 };
 
@@ -49,7 +50,7 @@ describe("helpers", () => {
     expect(resolveSlide(root, 7).id).toBe("additional");
     expect(resolveSlide(root, "7").id).toBe("additional");
     expect(resolveSlide(root, "Founders").id).toBe("founders");
-    expect(() => resolveSlide(root, "nope")).toThrow(/Slides: "children"/);
+    expect(() => resolveSlide(root, "nope")).toThrow(/Slides: "brothers"/);
     expect(() => resolveSlide(root, "prayer")).toThrow(/ambiguous/);
   });
 });
@@ -81,25 +82,11 @@ describe("add_request", () => {
     expect(validateRoot(applyOp(next, op2))).toBeTruthy();
   });
 
-  it("adds to the three-col children slide and enforces its shape", () => {
-    const root = load();
-    const ok = buildAddRequest(root, {
-      slide: "children",
-      name: { en: "Bro X & Sis Y", te: "X & Y" },
-      children: [{ en: "Z", te: "జ" }],
-      items: [{ en: "Health.", te: "ఆరోగ్యం." }],
-    }, ctx);
-    expect(resolveSlide(applyOp(root, ok), "children").requests).toHaveLength(11);
-    expect(() => buildAddRequest(root, { slide: "children", name: { en: "P", te: "ప" }, items: [{ en: "a", te: "అ" }] }, ctx)).toThrow(/three-column.*children/);
-    expect(() => buildAddRequest(root, { slide: "children", name: { en: "P", te: "ప" }, children: [{ en: "a", te: "అ" }], items: [{ en: "a", te: "అ" }], note: { en: "n", te: "న" } }, ctx)).toThrow(/not used on three-column/);
-  });
-
   it("rejects bad combinations with helpful errors", () => {
     const root = load();
     expect(() => buildAddRequest(root, {}, ctx)).toThrow(/exactly one of `name`.*or `text`/);
     expect(() => buildAddRequest(root, { name: samuel.name, text: samuel.name }, ctx)).toThrow(OpError);
     expect(() => buildAddRequest(root, { text: samuel.name, items: samuel.items }, ctx)).toThrow(/cannot be combined with `text`/);
-    expect(() => buildAddRequest(root, { name: samuel.name, children: samuel.items }, ctx)).toThrow(/only for three-column/);
     expect(() => buildAddRequest(root, { name: { en: "A", te: "" } }, ctx)).toThrow(/te must not be empty unless te_status is "needs_review"/);
     expect(() => buildAddRequest(root, { name: { en: "A", te: "" }, te_status: "needs_review" }, ctx)).not.toThrow();
     expect(() => buildAddRequest(root, { name: samuel.name, position: 99 }, ctx)).toThrow(/position must be/);
@@ -131,12 +118,12 @@ describe("update/move/status", () => {
     expect(findRequest(sw, "madhavi").request.text?.en).toBe("Pray for **Madhavi**");
   });
 
-  it("moves between slides and validates layout", () => {
+  it("moves between slides", () => {
     const root = load();
     const next = applyOp(root, buildMoveRequest(root, "madhavi", "sisters", 0, ctx));
     expect(resolveSlide(next, "sisters").requests[0]!.id).toBe("madhavi");
     expect(resolveSlide(next, "additional").requests.map((r) => r.id)).not.toContain("madhavi");
-    expect(() => buildMoveRequest(root, "madhavi", "children", undefined, ctx)).toThrow(/three-col requests require/);
+    expect(() => buildMoveRequest(root, "madhavi", "nope", undefined, ctx)).toThrow(/no slide matches/);
   });
 
   it("mark_answered, archive, restore", () => {
@@ -168,7 +155,7 @@ describe("reorder", () => {
     const ids = root.slides.map((s) => s.id);
     const rev = [...ids].reverse();
     expect(applyOp(root, buildReorderSlides(root, rev, ctx)).slides.map((s) => s.id)).toEqual(rev);
-    expect(() => buildReorderSlides(root, ids.slice(1), ctx)).toThrow(/missing: children/);
+    expect(() => buildReorderSlides(root, ids.slice(1), ctx)).toThrow(/missing: brothers/);
     expect(() => buildReorderSlides(root, [...ids, "x"], ctx)).toThrow(/unknown: x/);
     expect(() => buildReorderSlides(root, [...ids.slice(1), ids[1]!], ctx)).toThrow(/permutation/);
   });

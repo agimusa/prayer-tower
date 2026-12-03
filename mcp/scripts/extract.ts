@@ -10,14 +10,13 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 import { JSDOM } from "jsdom";
-import { validateRoot, type Bi, type Columns, type PrayerRequest, type Root, type Slide } from "../src/schema.js";
+import { validateRoot, type Bi, type PrayerRequest, type Root, type Slide } from "../src/schema.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(here, "../..");
 const CREATED_AT = "2026-11-19T00:00:00.000Z";
 
 const SLIDE_IDS: Record<number, string> = {
-  9: "children",
   6: "brothers",
   5: "sisters",
   2: "ministries",
@@ -211,33 +210,6 @@ function parseListRow(row: Element, where: string): PrayerRequest {
   return r;
 }
 
-function threeColCell(row: Element, col: string, side: "en" | "te"): Element {
-  return row.querySelector(`:scope > .${col} > .${side}`) ?? fail(`row3 missing .${col} > .${side}`);
-}
-
-function parseHead(row: Element): Columns {
-  const c = (col: string): Bi => ({
-    en: txt(threeColCell(row, col, "en").querySelector("strong")),
-    te: txt(threeColCell(row, col, "te")),
-  });
-  return { parents: c("col-p"), children: c("col-k"), prayer: c("col-q") };
-}
-
-function parseRow3(row: Element, where: string): PrayerRequest {
-  const name = { en: txt(threeColCell(row, "col-p", "en").querySelector("strong")), te: txt(threeColCell(row, "col-p", "te").querySelector("strong")) };
-  const children = zip(
-    liTexts(threeColCell(row, "col-k", "en").querySelector(":scope > ul")),
-    liTexts(threeColCell(row, "col-k", "te").querySelector(":scope > ul")),
-    `${where} children`,
-  );
-  const items = zip(
-    liTexts(threeColCell(row, "col-q", "en").querySelector(":scope > ul.pr")),
-    liTexts(threeColCell(row, "col-q", "te").querySelector(":scope > ul.pr")),
-    `${where} items`,
-  );
-  return { ...baseRequest(uniqueId(slugify(name.en))), name, children, items };
-}
-
 // ---------------------------------------------------------------- local renderer (SPEC rules) for round-trip check
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const escBold = (s: string) => esc(s).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
@@ -257,20 +229,6 @@ function renderListSide(r: PrayerRequest, side: "en" | "te"): string {
 }
 function renderListRow(r: PrayerRequest): string {
   return `<div class="row${r.plain ? " plain" : ""}"><div class="en">${renderListSide(r, "en")}</div><div class="te">${renderListSide(r, "te")}</div></div>`;
-}
-function renderRow3(r: PrayerRequest): string {
-  const two = (cls: string, en: string, te: string) => `<div class="${cls}"><div class="en">${en}</div><div class="te">${te}</div></div>`;
-  return (
-    `<div class="row3">` +
-    two("col-p", `<strong>${esc(r.name!.en)}</strong>`, `<strong>${esc(r.name!.te)}</strong>`) +
-    two("col-k", ul(r.children!.map((c) => c.en)), ul(r.children!.map((c) => c.te))) +
-    two("col-q", ul(r.items!.map((c) => c.en), "pr"), ul(r.items!.map((c) => c.te), "pr")) +
-    `</div>`
-  );
-}
-function renderHead(c: Columns): string {
-  const two = (cls: string, b: Bi) => `<div class="${cls}"><div class="en"><strong>${esc(b.en)}</strong></div><div class="te">${esc(b.te)}</div></div>`;
-  return `<div class="row3 head">${two("col-p", c.parents)}${two("col-k", c.children)}${two("col-q", c.prayer)}</div>`;
 }
 // Original HTML serialised by jsdom does not escape `"` in text; normalise both sides the same way.
 const norm = (s: string) => s.replace(/>\s+</g, "><").replace(/&quot;/g, '"').trim();
@@ -299,19 +257,10 @@ for (const sec of Array.from(doc.querySelectorAll("section.slide[id^='hdr-']")))
   const addPanel = rowsEl.id === "req-rows";
   if (addPanel !== !!sec.querySelector(".add-panel")) fail(`${sec.id}: req-rows/add-panel mismatch`);
   const rowEls = Array.from(rowsEl.children);
-  const threeCol = rowEls.some((r) => r.classList.contains("row3"));
-  let columns: Columns | undefined;
   const requests: PrayerRequest[] = [];
   rowEls.forEach((row, i) => {
     const where = `${id} row ${i + 1}`;
-    if (row.classList.contains("row3") && row.classList.contains("head")) {
-      columns = parseHead(row);
-      check(where + " (head)", row.outerHTML, renderHead(columns));
-    } else if (row.classList.contains("row3")) {
-      const r = parseRow3(row, where);
-      requests.push(r);
-      check(where, row.outerHTML, renderRow3(r));
-    } else if (row.classList.contains("row")) {
+    if (row.classList.contains("row")) {
       const r = parseListRow(row, where);
       requests.push(r);
       check(where, row.outerHTML, renderListRow(r));
@@ -324,9 +273,8 @@ for (const sec of Array.from(doc.querySelectorAll("section.slide[id^='hdr-']")))
     title,
     theme: theme as Slide["theme"],
     glow,
-    layout: threeCol ? "three-col" : "list",
+    layout: "list",
     timer_seconds: 300,
-    ...(columns ? { columns } : {}),
     ...(addPanel ? { add_panel: true } : {}),
     requests,
   };

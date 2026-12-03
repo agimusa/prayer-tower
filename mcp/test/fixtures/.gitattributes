@@ -1,0 +1,2 @@
+# Byte-exact assertions in store.test.ts need LF on every platform.
+*.json text eol=lf

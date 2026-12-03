@@ -1,11 +1,13 @@
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { validateRoot, ValidationError, type Root } from "../src/schema.js";
+import { THEMES, validateRoot, ValidationError, type Root } from "../src/schema.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const dataPath = resolve(here, "../../data/prayers.json");
+const repoRoot = resolve(here, "../..");
+const dataPath = resolve(repoRoot, "data/prayers.json");
 const load = (): any => JSON.parse(readFileSync(dataPath, "utf8"));
 
 const req = (over: Record<string, unknown> = {}) => ({
@@ -39,8 +41,14 @@ describe("data/prayers.json", () => {
   it("validates against the schema", () => {
     const data: Root = validateRoot(load());
     expect(data.version).toBe(1);
-    expect(data.slides.map((s) => s.id)).toEqual(["children", "brothers", "sisters", "ministries", "pastors", "additional", "founders"]);
-    expect(data.slides.map((s) => s.requests.length)).toEqual([10, 5, 23, 2, 7, 8, 7]);
+    expect(data.slides.length).toBeGreaterThan(0);
+  });
+
+  it("has the same slides, in the same order, as the sections of main:index.html", () => {
+    const html = execFileSync("git", ["-C", repoRoot, "show", "main:index.html"], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+    const mainOrder = [...html.matchAll(/<section class="slide [^"]*" id="(hdr-\d+)"/g)].map((m) => m[1]);
+    expect(mainOrder.length).toBeGreaterThan(0);
+    expect(load().slides.map((s: any) => `hdr-${s.num}`)).toEqual(mainOrder);
   });
 
   it("stores Telugu as literal characters, 2-space indent, trailing newline", () => {
@@ -94,24 +102,18 @@ describe("schema rejects invalid data", () => {
     expectInvalid(root([listSlide([]), listSlide([], { id: "other" })]), /duplicate slide num 6/);
   });
 
-  it("rejects three-col request missing children", () => {
-    const slide = listSlide([req({ items: [{ en: "Health", te: "ఆరోగ్యం" }] })], {
-      layout: "three-col",
-      columns: {
-        parents: { en: "Parents", te: "తల్లిదండ్రులు" },
-        children: { en: "Children", te: "పిల్లలు" },
-        prayer: { en: "Prayer Request", te: "ప్రార్థన విజ్ఞాపన" },
-      },
-    });
-    expectInvalid(root([slide]), /three-col requests require non-empty `children`/);
+  it("rejects the removed three-col layout and request `children`", () => {
+    expectInvalid(root([listSlide([req()], { layout: "three-col" })]), /layout/);
+    expectInvalid(root([listSlide([req({ children: [{ en: "Eric", te: "ఎరిక్" }] })])]), /children/);
+    expectInvalid(
+      root([listSlide([req()], { columns: { parents: { en: "P", te: "ప" }, children: { en: "C", te: "పి" }, prayer: { en: "Q", te: "ప్ర" } } })]),
+      /columns/,
+    );
   });
 
-  it("rejects three-col slide without columns", () => {
-    const slide = listSlide(
-      [req({ children: [{ en: "Eric", te: "ఎరిక్" }], items: [{ en: "Health", te: "ఆరోగ్యం" }] })],
-      { layout: "three-col" },
-    );
-    expectInvalid(root([slide]), /three-col slides require `columns`/);
+  it("every theme is a CSS class defined in index.html", () => {
+    const html = readFileSync(resolve(repoRoot, "index.html"), "utf8");
+    for (const t of THEMES) expect(html, t).toContain(`.${t}{`);
   });
 
   it("rejects a bad status", () => {

@@ -12,7 +12,6 @@ export const THEMES = [
   "s-violet",
   "s-amber",
   "s-magenta",
-  "s-indigo",
 ] as const;
 
 const isoDate = z.iso.datetime({ offset: true });
@@ -28,14 +27,15 @@ export const BiSchema = z
 export const TeStatusSchema = z.enum(["human", "auto", "needs_review"]);
 export const RequestStatusSchema = z.enum(["active", "answered", "archived"]);
 export const SourceSchema = z.enum(["manual", "mcp", "site"]);
-export const LayoutSchema = z.enum(["list", "three-col"]);
+/** Only "list" remains; kept as a field so the data format can grow new layouts later. */
+export const LayoutSchema = z.enum(["list"]);
 
 export const AnswerSchema = z.strictObject({
   text: BiSchema.optional(),
   answered_at: isoDate,
 });
 
-const LIST_ONLY_WITH_NAME = ["note", "label", "detail", "items"] as const;
+const NAME_ONLY = ["note", "label", "detail", "items"] as const;
 
 export const RequestSchema = z
   .strictObject({
@@ -46,7 +46,6 @@ export const RequestSchema = z
     created_at: isoDate,
     te_status: TeStatusSchema,
 
-    // list layout
     plain: z.boolean().optional(),
     text: BiSchema.optional(),
     name: BiSchema.optional(),
@@ -54,9 +53,6 @@ export const RequestSchema = z
     label: BiSchema.optional(),
     detail: BiSchema.optional(),
     items: z.array(BiSchema).optional(),
-
-    // three-col layout
-    children: z.array(BiSchema).optional(),
 
     answer: AnswerSchema.optional(),
   })
@@ -74,7 +70,7 @@ export const RequestSchema = z
       ctx.addIssue({ code: "custom", message: "plain rows must use `text`", path: ["plain"] });
     }
     if (hasText) {
-      for (const k of [...LIST_ONLY_WITH_NAME, "children"] as const) {
+      for (const k of NAME_ONLY) {
         if (r[k] !== undefined) {
           ctx.addIssue({ code: "custom", message: `\`${k}\` is only allowed with \`name\`, not \`text\``, path: [k] });
         }
@@ -97,16 +93,9 @@ export const RequestSchema = z
       check(r.label, ["label"]);
       check(r.detail, ["detail"]);
       r.items?.forEach((b, i) => check(b, ["items", i]));
-      r.children?.forEach((b, i) => check(b, ["children", i]));
       check(r.answer?.text, ["answer", "text"]);
     }
   });
-
-export const ColumnsSchema = z.strictObject({
-  parents: BiSchema,
-  children: BiSchema,
-  prayer: BiSchema,
-});
 
 export const SlideSchema = z
   .strictObject({
@@ -117,33 +106,8 @@ export const SlideSchema = z
     glow: z.string().regex(/^#[0-9a-fA-F]{3,8}$/, "glow must be a hex colour like #818cf8"),
     layout: LayoutSchema,
     timer_seconds: z.number().int().positive().default(300),
-    columns: ColumnsSchema.optional(),
     add_panel: z.boolean().optional(),
     requests: z.array(RequestSchema),
-  })
-  .superRefine((s, ctx) => {
-    if (s.layout === "three-col") {
-      if (!s.columns) {
-        ctx.addIssue({ code: "custom", message: "three-col slides require `columns`", path: ["columns"] });
-      }
-      s.requests.forEach((r, i) => {
-        if (!r.name) ctx.addIssue({ code: "custom", message: "three-col requests require `name`", path: ["requests", i, "name"] });
-        if (!r.children || r.children.length === 0)
-          ctx.addIssue({ code: "custom", message: "three-col requests require non-empty `children`", path: ["requests", i, "children"] });
-        if (!r.items || r.items.length === 0)
-          ctx.addIssue({ code: "custom", message: "three-col requests require non-empty `items`", path: ["requests", i, "items"] });
-        for (const k of ["note", "label", "detail", "plain"] as const) {
-          if (r[k] !== undefined)
-            ctx.addIssue({ code: "custom", message: `\`${k}\` is not used on three-col slides`, path: ["requests", i, k] });
-        }
-      });
-    } else {
-      if (s.columns) ctx.addIssue({ code: "custom", message: "`columns` is only for three-col slides", path: ["columns"] });
-      s.requests.forEach((r, i) => {
-        if (r.children !== undefined)
-          ctx.addIssue({ code: "custom", message: "`children` is only for three-col slides", path: ["requests", i, "children"] });
-      });
-    }
   });
 
 export const RootSchema = z
@@ -183,7 +147,6 @@ export type Source = z.infer<typeof SourceSchema>;
 export type Layout = z.infer<typeof LayoutSchema>;
 export type Answer = z.infer<typeof AnswerSchema>;
 export type PrayerRequest = z.infer<typeof RequestSchema>;
-export type Columns = z.infer<typeof ColumnsSchema>;
 export type Slide = z.infer<typeof SlideSchema>;
 export type Root = z.infer<typeof RootSchema>;
 

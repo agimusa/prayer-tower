@@ -10,8 +10,9 @@ import { serialize } from "../src/view.js";
 import { loadConfig } from "../src/config.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const realFile = resolve(here, "../../data/prayers.json");
-const realText = readFileSync(realFile, "utf8");
+// Small fixed fixture so these tests do not depend on the live prayer list.
+const fixtureFile = resolve(here, "fixtures/prayers.fixture.json");
+const fixtureText = readFileSync(fixtureFile, "utf8");
 const ctx: OpContext = { now: () => new Date("2026-11-20T10:00:00.000Z") };
 
 const tmps: string[] = [];
@@ -22,7 +23,7 @@ function tempRepo(): string {
   const dir = mkdtempSync(join(tmpdir(), "prayer-tower-test-"));
   tmps.push(dir);
   mkdirSync(join(dir, "data"));
-  copyFileSync(realFile, join(dir, "data", "prayers.json"));
+  copyFileSync(fixtureFile, join(dir, "data", "prayers.json"));
   return join(dir, "data", "prayers.json");
 }
 
@@ -60,9 +61,9 @@ describe("LocalStore", () => {
     expect(text.endsWith("}\n")).toBe(true);
     expect(text).toContain("డేనియల్ టెస్ట్"); // literal Telugu, not \u escapes
     // Only the new request changed: everything before it is byte-identical.
-    const anchor = realText.lastIndexOf("\n      ]\n    },\n    {\n      \"id\": \"founders\"");
+    const anchor = fixtureText.lastIndexOf("\n      ]\n    },\n    {\n      \"id\": \"founders\"");
     expect(anchor).toBeGreaterThan(0);
-    expect(text.startsWith(realText.slice(0, realText.indexOf('"updated_at"')))).toBe(true);
+    expect(text.startsWith(fixtureText.slice(0, fixtureText.indexOf('"updated_at"')))).toBe(true);
     // No temp files left behind.
     expect(readdirSync(dirname(file))).toEqual(["prayers.json"]);
   });
@@ -90,7 +91,7 @@ describe("LocalStore", () => {
     const op = buildUpdateRequest(root, "madhavi", { label: null }, ctx);
     (op as any).patch = { name: null }; // corrupt: leaves neither name nor text
     await expect(store.apply(op)).rejects.toThrow(/exactly one of `text` or `name`/);
-    expect(readFileSync(file, "utf8")).toBe(realText);
+    expect(readFileSync(file, "utf8")).toBe(fixtureText);
   });
 });
 
@@ -161,16 +162,16 @@ const remoteAdd = (text: string, en: string) => {
 
 describe("GitHubStore", () => {
   it("PR flow: branch from base sha, commit, open PR, clear ops; main untouched", async () => {
-    const gh = new FakeGitHub(realText);
+    const gh = new FakeGitHub(fixtureText);
     const store = await open(gh);
     await store.apply(buildAddRequest(await store.current(), { ...samuelLike, name: { en: "Samuel Newton", te: "శామ్యూల్ న్యూటన్" } }, ctx));
-    expect(readFileSync(realFile, "utf8")).toBe(realText); // never touches disk
+    expect(readFileSync(fixtureFile, "utf8")).toBe(fixtureText); // never touches disk
     expect(store.pendingOps()).toHaveLength(1);
     const res = await store.publish({});
     expect(res).toMatchObject({ mode: "pr", published: true, url: "https://github.com/agimusa/prayer-tower/pull/1", branch: "prayer-update-20261120-100000" });
     expect(gh.pulls[0]).toMatchObject({ head: "prayer-update-20261120-100000", base: "main", title: "Add prayer request: Samuel Newton (additional)" });
     expect(gh.puts[0]!.message).toBe("Add prayer request: Samuel Newton (additional)\n\nvia prayer-tower MCP");
-    expect(gh.head("main").text).toBe(realText);
+    expect(gh.head("main").text).toBe(fixtureText);
     const pushed = validateRoot(JSON.parse(gh.head("prayer-update-20261120-100000").text));
     expect(resolveSlide(pushed, "additional").requests.filter((r) => r.name?.en === "Samuel Newton")).toHaveLength(2);
     expect(store.pendingOps()).toHaveLength(0);
@@ -179,13 +180,13 @@ describe("GitHubStore", () => {
   });
 
   it("direct without confirm is rejected (also when direct is the env default); with confirm commits to main", async () => {
-    const gh = new FakeGitHub(realText);
+    const gh = new FakeGitHub(fixtureText);
     const store = await open(gh, "direct");
     await store.apply(buildAddRequest(await store.current(), samuelLike, ctx));
     await expect(store.publish({})).rejects.toThrow(/confirm: true/);
     await expect(store.publish({ direct: true })).rejects.toThrow(/confirm: true/);
     await expect(store.publish({ direct: true, confirm: false })).rejects.toThrow(/confirm: true/);
-    expect(gh.head("main").text).toBe(realText);
+    expect(gh.head("main").text).toBe(fixtureText);
     const res = await store.publish({ direct: true, confirm: true, message: "Weekly update" });
     expect(res).toMatchObject({ mode: "direct", published: true });
     expect(res.url).toMatch(/\/commit\/c\d+$/);
@@ -196,11 +197,11 @@ describe("GitHubStore", () => {
   });
 
   it("replays ops onto edits made on the site since the draft was loaded", async () => {
-    const gh = new FakeGitHub(realText);
+    const gh = new FakeGitHub(fixtureText);
     const store = await open(gh);
     await store.apply(buildAddRequest(await store.current(), samuelLike, ctx));
     await store.apply(buildUpdateRequest(await store.current(), "madhavi", { label: { en: "Health", te: "ఆరోగ్యం" } }, ctx));
-    gh.commitTo("main", remoteAdd(realText, "Added On Site"));
+    gh.commitTo("main", remoteAdd(fixtureText, "Added On Site"));
     await store.publish({ direct: true, confirm: true });
     const main = validateRoot(JSON.parse(gh.head("main").text));
     const names = resolveSlide(main, "additional").requests.map((r) => r.name?.en);
@@ -210,7 +211,7 @@ describe("GitHubStore", () => {
   });
 
   it("on a 409 sha conflict refetches, replays and retries once", async () => {
-    const gh = new FakeGitHub(realText);
+    const gh = new FakeGitHub(fixtureText);
     const store = await open(gh);
     await store.apply(buildAddRequest(await store.current(), samuelLike, ctx));
     gh.raceOnNextPut = (t) => remoteAdd(t, "Raced In");
@@ -222,7 +223,7 @@ describe("GitHubStore", () => {
   });
 
   it("gives up after a second conflict and keeps the ops", async () => {
-    const gh = new FakeGitHub(realText);
+    const gh = new FakeGitHub(fixtureText);
     const store = await open(gh);
     await store.apply(buildAddRequest(await store.current(), samuelLike, ctx));
     const orig = gh.putFile.bind(gh);
@@ -235,10 +236,10 @@ describe("GitHubStore", () => {
   });
 
   it("discard resets the draft to latest remote", async () => {
-    const gh = new FakeGitHub(realText);
+    const gh = new FakeGitHub(fixtureText);
     const store = await open(gh);
     await store.apply(buildAddRequest(await store.current(), samuelLike, ctx));
-    gh.commitTo("main", remoteAdd(realText, "Newer"));
+    gh.commitTo("main", remoteAdd(fixtureText, "Newer"));
     expect(await store.discard()).toMatch(/Discarded 1/);
     expect(store.pendingOps()).toHaveLength(0);
     expect(resolveSlide(await store.current(), "additional").requests.map((r) => r.name?.en)).toContain("Newer");

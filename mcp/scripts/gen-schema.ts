@@ -1,6 +1,6 @@
 // Writes data/prayers.schema.json from the zod schema in src/schema.ts.
-// Note: cross-field rules (refine/superRefine: exactly-one-of text/name, three-col
-// requirements, uniqueness) cannot be expressed in JSON Schema; validateRoot() enforces them.
+// Note: cross-field rules (refine/superRefine: exactly-one-of text/name,
+// uniqueness) cannot be expressed in JSON Schema; validateRoot() enforces them.
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
@@ -15,7 +15,7 @@ const doc = {
   $schema: json.$schema,
   title: "Prayer Tower prayers.json",
   description:
-    "Generated from mcp/src/schema.ts (npm run schema). Do not edit by hand. Cross-field rules (exactly one of text/name, three-col requirements, unique ids/nums) are enforced by validateRoot().",
+    "Generated from mcp/src/schema.ts (npm run schema). Do not edit by hand. Cross-field rules (exactly one of text/name, unique ids/nums) are enforced by validateRoot().",
   ...json,
 };
 writeFileSync(out, JSON.stringify(doc, null, 2) + "\n", "utf8");

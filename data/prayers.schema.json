@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Prayer Tower prayers.json",
-  "description": "Generated from mcp/src/schema.ts (npm run schema). Do not edit by hand. Cross-field rules (exactly one of text/name, three-col requirements, unique ids/nums) are enforced by validateRoot().",
+  "description": "Generated from mcp/src/schema.ts (npm run schema). Do not edit by hand. Cross-field rules (exactly one of text/name, unique ids/nums) are enforced by validateRoot().",
   "type": "object",
   "properties": {
     "version": {
@@ -54,8 +54,7 @@
               "s-cyan",
               "s-violet",
               "s-amber",
-              "s-magenta",
-              "s-indigo"
+              "s-magenta"
             ]
           },
           "glow": {
@@ -65,8 +64,7 @@
           "layout": {
             "type": "string",
             "enum": [
-              "list",
-              "three-col"
+              "list"
             ]
           },
           "timer_seconds": {
@@ -74,71 +72,6 @@
             "type": "integer",
             "exclusiveMinimum": 0,
             "maximum": 9007199254740991
-          },
-          "columns": {
-            "type": "object",
-            "properties": {
-              "parents": {
-                "type": "object",
-                "properties": {
-                  "en": {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  "te": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "en",
-                  "te"
-                ],
-                "additionalProperties": false,
-                "description": "Bilingual text: English + Telugu"
-              },
-              "children": {
-                "type": "object",
-                "properties": {
-                  "en": {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  "te": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "en",
-                  "te"
-                ],
-                "additionalProperties": false,
-                "description": "Bilingual text: English + Telugu"
-              },
-              "prayer": {
-                "type": "object",
-                "properties": {
-                  "en": {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  "te": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "en",
-                  "te"
-                ],
-                "additionalProperties": false,
-                "description": "Bilingual text: English + Telugu"
-              }
-            },
-            "required": [
-              "parents",
-              "children",
-              "prayer"
-            ],
-            "additionalProperties": false
           },
           "add_panel": {
             "type": "boolean"
@@ -280,27 +213,6 @@
                   "description": "Bilingual text: English + Telugu"
                 },
                 "items": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "en": {
-                        "type": "string",
-                        "minLength": 1
-                      },
-                      "te": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "en",
-                      "te"
-                    ],
-                    "additionalProperties": false,
-                    "description": "Bilingual text: English + Telugu"
-                  }
-                },
-                "children": {
                   "type": "array",
                   "items": {
                     "type": "object",
