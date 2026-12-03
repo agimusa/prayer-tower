@@ -1098,6 +1098,96 @@
               "te": "సంపూర్ణంగా కోలుకోవడం మరియు బలం."
             }
           ]
+        },
+        {
+          "id": "diane-jacobson",
+          "status": "active",
+          "visibility": "public",
+          "source": "manual",
+          "created_at": "2026-12-03T00:00:00.000Z",
+          "te_status": "needs_review",
+          "name": {
+            "en": "Ms. Diane Jacobson",
+            "te": "శ్రీమతి డయాన్ జాకబ్సన్"
+          },
+          "note": {
+            "en": "(Sister Sunita's boss)",
+            "te": "(సహోదరి సునీత గారి బాస్)"
+          },
+          "items": [
+            {
+              "en": "Healing from pancreatic cancer.",
+              "te": "ప్యాంక్రియాటిక్ క్యాన్సర్ నుండి స్వస్థత."
+            },
+            {
+              "en": "Faith in God's healing, even when doctors have given up hope.",
+              "te": "వైద్యులు ఆశ వదులుకున్నా, దేవుని స్వస్థతపై విశ్వాసం."
+            }
+          ]
+        },
+        {
+          "id": "satish-kabra",
+          "status": "active",
+          "visibility": "public",
+          "source": "manual",
+          "created_at": "2026-12-03T00:00:00.000Z",
+          "te_status": "needs_review",
+          "name": {
+            "en": "Satish Kabra",
+            "te": "సతీష్ కాబ్రా"
+          },
+          "note": {
+            "en": "(Dr. Swapna's boss)",
+            "te": "(డా. స్వప్న గారి బాస్)"
+          },
+          "items": [
+            {
+              "en": "Salvation.",
+              "te": "రక్షణ."
+            },
+            {
+              "en": "Well-being.",
+              "te": "క్షేమం."
+            }
+          ]
+        },
+        {
+          "id": "diana-elizabeth",
+          "status": "active",
+          "visibility": "public",
+          "source": "manual",
+          "created_at": "2026-12-03T00:00:00.000Z",
+          "te_status": "needs_review",
+          "name": {
+            "en": "Diana Elizabeth",
+            "te": "డయానా ఎలిజబెత్"
+          },
+          "note": {
+            "en": "- Family",
+            "te": "- కుటుంబం"
+          },
+          "items": [
+            {
+              "en": "Complete restoration.",
+              "te": "సంపూర్ణ పునరుద్ధరణ."
+            }
+          ]
+        },
+        {
+          "id": "bro-benhur",
+          "status": "active",
+          "visibility": "public",
+          "source": "manual",
+          "created_at": "2026-12-03T00:00:00.000Z",
+          "te_status": "needs_review",
+          "name": {
+            "en": "Bro Benhur",
+            "te": "సహోదరుడు బెన్‌హర్"
+          },
+          "label": {
+            "en": "Return to India",
+            "te": "భారతదేశానికి తిరిగి రావడం"
+          }
         }
       ]
     },

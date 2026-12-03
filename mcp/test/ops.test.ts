@@ -69,7 +69,7 @@ describe("add_request", () => {
     expect(op.summary).toBe("Add prayer request: Samuel Newton Jr (additional)");
     expect(preview(r)).toContain("EN: Samuel Newton Jr (Twinkle Amjala's elder brother)\n  • Healing");
     // input not mutated
-    expect(resolveSlide(root, "additional").requests).toHaveLength(4);
+    expect(resolveSlide(root, "additional").requests).toHaveLength(s.requests.length - 1);
   });
 
   it("adds text-only and label/detail rows at a position on a list slide", () => {
@@ -181,8 +181,8 @@ describe("reorder", () => {
     // A newer base with an extra request: replay keeps it (at the end).
     const newer = applyOp(root, buildAddRequest(root, { name: { en: "Remote", te: "రిమోట్" } }, ctx));
     const out = replay(newer, [op]);
-    expect(resolveSlide(out, "additional").requests.map((r) => r.id).slice(0, 4)).toEqual([...ids].reverse());
-    expect(resolveSlide(out, "additional").requests).toHaveLength(5);
+    expect(resolveSlide(out, "additional").requests.map((r) => r.id).slice(0, ids.length)).toEqual([...ids].reverse());
+    expect(resolveSlide(out, "additional").requests).toHaveLength(ids.length + 1);
   });
 });
 
